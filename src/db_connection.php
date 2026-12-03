@@ -6,6 +6,7 @@ declare(strict_types=1);
  * File: src/db_connection.php
  *
  * PostgreSQL connection using Render environment variables.
+ * Do not add a closing PHP tag at the end of this file.
  */
 
 function getDatabaseConnection(): PDO
