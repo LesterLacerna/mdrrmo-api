@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 
+// Buffer all output so stray bytes (a BOM or whitespace in an included file,
+// or PHP warnings) can never corrupt the JSON or block the HTTP status code.
+ob_start();
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 /**
  * MDRRMO Emergency Reporting API
  * POST /api/incidents/create.php
@@ -17,6 +23,11 @@ header('Access-Control-Max-Age: 86400');
 
 function respond(int $status, array $data): never
 {
+    // Throw away anything printed before this point (warnings, BOM, etc.).
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
     http_response_code($status);
     echo json_encode(
         $data,
