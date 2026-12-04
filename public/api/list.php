@@ -18,6 +18,9 @@ ini_set('log_errors', '1');
  * ?status=reported
  * ?type=Flood
  * ?limit=100
+ *
+ * Each incident that has a saved photo also gets a photo_url
+ * (served by photo.php, which must be in the same folder as this file).
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -185,6 +188,72 @@ try {
     $incidents = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     /**
+     * Look up saved photos in a separate query. If the incident_photos
+     * table is missing or this query fails, the incident list still works
+     * and photo_url is simply null.
+     */
+    $photoTokens = [];
+
+    if ($incidents) {
+        try {
+            $incidentIds = array_map(
+                static fn (array $row): int => (int) $row['incident_id'],
+                $incidents
+            );
+
+            $placeholders = implode(
+                ',',
+                array_fill(0, count($incidentIds), '?')
+            );
+
+            $photoStmt = $pdo->prepare(
+                'SELECT incident_id, photo_token
+                   FROM public.incident_photos
+                  WHERE incident_id IN (' . $placeholders . ')'
+            );
+            $photoStmt->execute($incidentIds);
+
+            foreach ($photoStmt->fetchAll(PDO::FETCH_ASSOC) as $photoRow) {
+                $photoTokens[(int) $photoRow['incident_id']] =
+                    (string) $photoRow['photo_token'];
+            }
+        } catch (Throwable $photoError) {
+            error_log(
+                'MDRRMO incident list photo lookup error: ' .
+                $photoError->getMessage()
+            );
+        }
+    }
+
+    /**
+     * Build the public address of photo.php (same folder as this file).
+     */
+    $forwardedProto = strtolower(
+        trim(explode(
+            ',',
+            (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')
+        )[0])
+    );
+
+    if ($forwardedProto === 'http' || $forwardedProto === 'https') {
+        $scheme = $forwardedProto;
+    } else {
+        $scheme = (
+            !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
+        ) ? 'https' : 'http';
+    }
+
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    $basePath = rtrim(
+        str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))),
+        '/'
+    );
+
+    $photoBase = $host !== ''
+        ? $scheme . '://' . $host . $basePath . '/photo.php?t='
+        : '';
+
+    /**
      * Convert numeric database values to JSON numbers
      * for the Command Center map and dashboard.
      */
@@ -213,6 +282,12 @@ try {
                     (float) $incident[$field];
             }
         }
+
+        $incidentKey = (int) ($incident['incident_id'] ?? 0);
+
+        $incident['photo_url'] = (
+            $photoBase !== '' && isset($photoTokens[$incidentKey])
+        ) ? $photoBase . $photoTokens[$incidentKey] : null;
     }
 
     unset($incident);
