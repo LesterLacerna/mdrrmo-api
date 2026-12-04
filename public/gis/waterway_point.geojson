@@ -1,0 +1,16 @@
+{
+"type": "FeatureCollection",
+"name": "waterway_point",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-05,
+"features": [
+{ "type": "Feature", "properties": { "full_id": "n4061785761", "osm_id": "4061785761", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.9305, 10.19925 ] } },
+{ "type": "Feature", "properties": { "full_id": "n4692762799", "osm_id": "4692762799", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.91804, 10.10671 ] } },
+{ "type": "Feature", "properties": { "full_id": "n4692762805", "osm_id": "4692762805", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.91664, 10.10531 ] } },
+{ "type": "Feature", "properties": { "full_id": "n4692762907", "osm_id": "4692762907", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.9156, 10.10407 ] } },
+{ "type": "Feature", "properties": { "full_id": "n13202089666", "osm_id": "13202089666", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.93069, 10.18431 ] } },
+{ "type": "Feature", "properties": { "full_id": "n13588719322", "osm_id": "13588719322", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.99312, 10.15038 ] } },
+{ "type": "Feature", "properties": { "full_id": "n13588719341", "osm_id": "13588719341", "osm_type": "node", "waterway": null, "ford": "yes" }, "geometry": { "type": "Point", "coordinates": [ 124.99264, 10.15039 ] } },
+{ "type": "Feature", "properties": { "full_id": "n13588767270", "osm_id": "13588767270", "osm_type": "node", "waterway": "waterfall", "ford": null }, "geometry": { "type": "Point", "coordinates": [ 124.98846, 10.12847 ] } }
+]
+}
