@@ -13,6 +13,7 @@ ini_set('log_errors', '1');
  *
  * Inserts an emergency report into public.emergency_incidents.
  * Creates the required PostGIS geom value from longitude/latitude.
+ * Saves the optional photo into public.incident_photos (see photo_table.sql).
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -170,9 +171,12 @@ try {
 
     /*
      * Optional photo:
-     * Validate the uploaded file. This code does not store the photo.
-     * Photo storage needs a separate column or file-storage implementation.
+     * Validate the uploaded file here. It is saved to public.incident_photos
+     * after the incident row has been created (see below).
      */
+    $photoTmp = null;
+    $photoMime = null;
+
     if (isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE) {
 
@@ -206,6 +210,9 @@ try {
                 'message' => 'Upload a JPEG, PNG, WEBP, or GIF image.'
             ]);
         }
+
+        $photoTmp = $_FILES['photo']['tmp_name'];
+        $photoMime = $mime;
     }
 
     $pdo = getDatabaseConnection();
@@ -271,11 +278,51 @@ try {
         );
     }
 
+    /*
+     * Save the photo (if one was sent) in its own table. A photo problem
+     * must never lose the emergency report, so errors here are only logged.
+     */
+    $photoSaved = false;
+
+    if ($photoTmp !== null) {
+        try {
+            $photoToken = bin2hex(random_bytes(16));
+
+            $photoStmt = $pdo->prepare(
+                'INSERT INTO public.incident_photos
+                    (incident_id, photo_token, mime_type, photo_data)
+                 VALUES
+                    (:incident_id, :photo_token, :mime_type, :photo_data)'
+            );
+
+            $photoStmt->bindValue(
+                ':incident_id',
+                (int)$incident['incident_id'],
+                PDO::PARAM_INT
+            );
+            $photoStmt->bindValue(':photo_token', $photoToken);
+            $photoStmt->bindValue(':mime_type', (string)$photoMime);
+            $photoStmt->bindValue(
+                ':photo_data',
+                fopen($photoTmp, 'rb'),
+                PDO::PARAM_LOB
+            );
+            $photoStmt->execute();
+
+            $photoSaved = true;
+        } catch (Throwable $photoError) {
+            error_log(
+                'MDRRMO photo save error: ' . $photoError->getMessage()
+            );
+        }
+    }
+
     respond(201, [
         'success' => true,
         'message' => 'Emergency report submitted successfully.',
         'incident_id' => (int)$incident['incident_id'],
-        'reported_at' => $incident['reported_at']
+        'reported_at' => $incident['reported_at'],
+        'photo_saved' => $photoSaved
     ]);
 
 } catch (Throwable $e) {
